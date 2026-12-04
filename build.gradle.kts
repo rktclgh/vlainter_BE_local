@@ -1,7 +1,7 @@
 plugins {
 	kotlin("jvm") version "1.9.25"
 	kotlin("plugin.spring") version "1.9.25"
-	id("org.springframework.boot") version "3.5.10"
+	id("org.springframework.boot") version "3.5.16"
 	id("io.spring.dependency-management") version "1.1.7"
 	kotlin("plugin.jpa") version "1.9.25"
 }
@@ -19,6 +19,12 @@ java {
 repositories {
 	mavenCentral()
 }
+
+// 보안 패치: Spring Boot 3.5.16 BOM 기본값에 남아 있는 CVE를 같은 마이너 라인의 최신 패치로 올린다.
+extra["jackson-bom.version"] = "2.21.9"
+extra["netty.version"] = "4.1.141.Final"
+extra["tomcat.version"] = "10.1.62"
+extra["log4j2.version"] = "2.25.6"
 
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
