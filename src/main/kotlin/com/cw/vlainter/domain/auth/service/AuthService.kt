@@ -77,7 +77,7 @@ class AuthService(
                 val createdUser = userRepository.save(
                     User(
                         email = normalizedEmail,
-                        password = passwordEncoder.encode(generateSocialRandomPassword()),
+                        password = passwordEncoder.encode(generateSocialRandomPassword())!!,
                         name = resolvedName,
                         status = UserStatus.ACTIVE,
                         role = UserRole.USER
@@ -176,7 +176,7 @@ class AuthService(
 
         val user = User(
             email = normalizedEmail,
-            password = passwordEncoder.encode(password),
+            password = passwordEncoder.encode(password)!!,
             name = normalizedName,
             status = UserStatus.ACTIVE,
             role = UserRole.USER

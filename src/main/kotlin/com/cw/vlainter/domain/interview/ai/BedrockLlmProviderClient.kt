@@ -2,7 +2,7 @@ package com.cw.vlainter.domain.interview.ai
 
 import com.cw.vlainter.global.config.properties.AiProvider
 import com.cw.vlainter.global.config.properties.BedrockProperties
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import software.amazon.awssdk.awscore.exception.AwsServiceException
@@ -77,7 +77,7 @@ class BedrockLlmProviderClient(
             .path("content")
             .firstOrNull()
             ?.path("text")
-            ?.asText()
+            ?.asString("")
             ?.trim()
             .orEmpty()
 
@@ -86,7 +86,7 @@ class BedrockLlmProviderClient(
                 "Bedrock 응답 텍스트가 비어 있습니다. modelId={} bodyLength={} requestId={}",
                 modelId,
                 body.length,
-                node.path("requestId").asText(null)
+                node.path("requestId").asString(null)
             )
             error("Bedrock 응답 텍스트가 비어 있습니다.")
         }

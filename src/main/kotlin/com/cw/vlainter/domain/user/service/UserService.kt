@@ -410,7 +410,7 @@ class UserService(
         if (currentPassword == newPassword) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "새 비밀번호는 현재 비밀번호와 달라야 합니다.")
         }
-        user.password = passwordEncoder.encode(newPassword)
+        user.password = passwordEncoder.encode(newPassword)!!
     }
 
     private fun validateNameLength(name: String) {

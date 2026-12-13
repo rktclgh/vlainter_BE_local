@@ -4,10 +4,10 @@ import com.cw.vlainter.global.config.properties.AiProvider
 import com.cw.vlainter.global.config.properties.GeminiProperties
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
-import org.springframework.boot.web.client.RestTemplateBuilder
+import org.springframework.boot.restclient.RestTemplateBuilder
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -121,7 +121,7 @@ class GeminiApiClient(
             responseType = GeminiEmbedContentResponse::class.java
         )
         val body = response.body ?: error("Gemini 임베딩 응답이 비어 있습니다.")
-        val errorMessage = body.error?.get("message")?.asText()?.trim().orEmpty()
+        val errorMessage = body.error?.get("message")?.asString("")?.trim().orEmpty()
         if (errorMessage.isNotBlank()) {
             error("Gemini 임베딩 오류: $errorMessage")
         }
@@ -136,7 +136,7 @@ class GeminiApiClient(
         )
     }
 
-    private fun <T> post(
+    private fun <T : Any> post(
         url: String,
         entity: HttpEntity<*>,
         responseType: Class<T>
@@ -202,7 +202,7 @@ class GeminiApiClient(
             responseType = GeminiGenerateContentResponse::class.java
         )
         val body = response.body ?: error("Gemini 응답이 비어 있습니다.")
-        val errorMessage = body.error?.get("message")?.asText()?.trim().orEmpty()
+        val errorMessage = body.error?.get("message")?.asString("")?.trim().orEmpty()
         if (errorMessage.isNotBlank()) {
             error("Gemini 오류: $errorMessage")
         }

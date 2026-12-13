@@ -1,7 +1,7 @@
 package com.cw.vlainter.domain.academic.service
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import com.cw.vlainter.domain.academic.dto.DepartmentSearchItemResponse
 import com.cw.vlainter.domain.academic.dto.UniversitySearchItemResponse
 import org.slf4j.LoggerFactory
@@ -152,8 +152,8 @@ class AcademicMetadataImportRunner(
     private fun loadJsonRecords(paths: List<Path>): List<AcademicSearchService.AcademicMetadataImportRow> {
         return paths.flatMap { path ->
             loadRecords(path).mapNotNull { record ->
-                val universityName = record.path("학교명").asText().trim()
-                val departmentName = record.path("학과명").asText().trim()
+                val universityName = record.path("학교명").asString("").trim()
+                val departmentName = record.path("학과명").asString("").trim()
                 if (universityName.isBlank() || departmentName.isBlank()) {
                     return@mapNotNull null
                 }
@@ -162,7 +162,7 @@ class AcademicMetadataImportRunner(
                     universityName = universityName,
                     departmentName = departmentName,
                     departmentCode = record.path("학과코드명(7대계열)")
-                        .asText()
+                        .asString("")
                         .trim()
                         .takeIf { it.isNotBlank() }
                 )
@@ -236,30 +236,30 @@ class AcademicMetadataImportRunner(
 
     private fun importTarget(records: List<JsonNode>, target: ImportTarget): ImportSummary {
         val schoolMatches = records.filter { record ->
-            normalize(record.path("학교명").asText()) == target.normalizedSchoolName
+            normalize(record.path("학교명").asString("")) == target.normalizedSchoolName
         }
         if (schoolMatches.isEmpty()) {
             return ImportSummary(target = target)
         }
 
         val exactDepartmentMatches = schoolMatches.filter { record ->
-            normalize(record.path("학과명").asText()) == target.normalizedMajorName
+            normalize(record.path("학과명").asString("")) == target.normalizedMajorName
         }
         val selectedMatches = if (exactDepartmentMatches.isNotEmpty()) {
             exactDepartmentMatches
         } else {
             schoolMatches.filter { record ->
-                normalize(record.path("학과명").asText()).contains(target.normalizedMajorName)
+                normalize(record.path("학과명").asString("")).contains(target.normalizedMajorName)
             }
         }
 
         val uniqueDepartments = linkedSetOf<String>()
-        selectedMatches.forEach { uniqueDepartments += it.path("학과명").asText().trim() }
+        selectedMatches.forEach { uniqueDepartments += it.path("학과명").asString("").trim() }
         if (uniqueDepartments.isEmpty()) {
             return ImportSummary(target = target)
         }
 
-        val universityName = selectedMatches.first().path("학교명").asText().trim()
+        val universityName = selectedMatches.first().path("학교명").asString("").trim()
         val university = academicSearchService.upsertUniversities(
             listOf(
                 UniversitySearchItemResponse(
