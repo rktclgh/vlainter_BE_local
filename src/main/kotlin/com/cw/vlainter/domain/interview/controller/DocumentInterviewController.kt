@@ -102,7 +102,7 @@ class DocumentInterviewController(
     @GetMapping("/sessions/latest-incomplete")
     fun getLatestIncompleteSession(
         @AuthenticationPrincipal principal: AuthPrincipal
-    ): ResponseEntity<ResumeInterviewSessionResponse?> {
+    ): ResponseEntity<ResumeInterviewSessionResponse> {
         return ResponseEntity.ok(documentInterviewService.getLatestIncompleteMockSession(principal))
     }
 

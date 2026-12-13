@@ -13,7 +13,7 @@ import com.cw.vlainter.domain.interview.repository.InterviewTurnRepository
 import com.cw.vlainter.domain.interview.repository.UserQuestionAttemptRepository
 import com.cw.vlainter.domain.interview.entity.UserQuestionAttempt
 import com.cw.vlainter.domain.user.service.UserGeminiApiKeyService
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.dao.DataIntegrityViolationException
@@ -755,7 +755,7 @@ class InterviewEvaluationService(
         val rawConfig = turn.session.configJson
         if (rawConfig.isBlank()) return InterviewLanguage.KO
         val root = runCatching { objectMapper.readTree(rawConfig) }.getOrNull() ?: return InterviewLanguage.KO
-        val raw = root.path("meta").path("language").asText().trim().uppercase()
+        val raw = root.path("meta").path("language").asString("").trim().uppercase()
         return runCatching { InterviewLanguage.valueOf(raw) }.getOrDefault(InterviewLanguage.KO)
     }
 
@@ -832,7 +832,7 @@ class InterviewEvaluationService(
         if (configJson.isNullOrBlank()) return true
         val root = runCatching { objectMapper.readTree(configJson) }.getOrNull() ?: return true
         val saveHistoryNode = root.path("meta").path("saveHistory")
-        return !saveHistoryNode.isBoolean || saveHistoryNode.asBoolean()
+        return !saveHistoryNode.isBoolean || saveHistoryNode.asBoolean(false)
     }
 
     private data class EvaluationResult(

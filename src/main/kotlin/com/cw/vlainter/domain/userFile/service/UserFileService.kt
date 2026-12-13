@@ -15,7 +15,7 @@ import com.cw.vlainter.domain.userFile.entity.UserFile
 import com.cw.vlainter.domain.userFile.repository.UserFileRepository
 import com.cw.vlainter.global.config.properties.S3Properties
 import com.cw.vlainter.global.security.AuthPrincipal
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -663,7 +663,7 @@ class UserFileService(
             objectMapper.readTree(rawJson)
                 .path("extractionMethod")
                 .takeIf { !it.isMissingNode && !it.isNull }
-                ?.asText()
+                ?.asString("")
                 ?.trim()
         }.getOrNull().takeIf { !it.isNullOrBlank() }
     }

@@ -68,7 +68,7 @@ import com.cw.vlainter.domain.user.service.UserGeminiApiKeyService
 import com.cw.vlainter.domain.userFile.entity.FileType
 import com.cw.vlainter.domain.userFile.service.UserFileService
 import com.cw.vlainter.global.security.AuthPrincipal
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
@@ -3166,7 +3166,7 @@ class StudentCourseService(
             objectMapper.readTree(rawJson)
                 .path("extractionMethod")
                 .takeIf { !it.isMissingNode && !it.isNull }
-                ?.asText()
+                ?.asString("")
                 ?.trim()
         }.getOrNull().takeIf { !it.isNullOrBlank() }
     }

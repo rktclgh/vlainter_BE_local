@@ -2,8 +2,8 @@ package com.cw.vlainter.domain.interview.service
 
 import com.cw.vlainter.domain.interview.entity.InterviewLanguage
 import com.cw.vlainter.domain.interview.entity.InterviewQuestionKind
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 
 data class StoredLocalizedTurnContent(
     val questionText: String?,
@@ -40,9 +40,9 @@ fun parseTurnRagContext(objectMapper: ObjectMapper, raw: String?): TurnRagContex
             val localized = root.path("localized")
             TurnRagContext(
                 evidence = root.path("evidence").stringArray(),
-                localizedLanguage = localized.path("language").asText().trim().ifBlank { null },
-                localizedQuestionText = localized.path("questionText").asText().trim().ifBlank { null },
-                localizedModelAnswer = localized.path("modelAnswer").asText().trim().ifBlank { null },
+                localizedLanguage = localized.path("language").asString("").trim().ifBlank { null },
+                localizedQuestionText = localized.path("questionText").asString("").trim().ifBlank { null },
+                localizedModelAnswer = localized.path("modelAnswer").asString("").trim().ifBlank { null },
                 localizedEvidence = localized.path("evidence").stringArray()
             )
         }
@@ -100,18 +100,18 @@ fun findSessionLocalizedQueueContent(
     val localizedQueue = root.path("meta").path("localizedQueue")
     if (!localizedQueue.isArray) return null
     val matched = localizedQueue.firstOrNull { item ->
-        item.path("kind").asText().trim().uppercase() == kind.name &&
-            item.path("id").asLong() == id
+        item.path("kind").asString("").trim().uppercase() == kind.name &&
+            item.path("id").asLong(0L) == id
     } ?: return null
     return StoredLocalizedTurnContent(
-        questionText = matched.path("questionText").asText().trim().ifBlank { null },
-        modelAnswer = matched.path("modelAnswer").asText().trim().ifBlank { null },
+        questionText = matched.path("questionText").asString("").trim().ifBlank { null },
+        modelAnswer = matched.path("modelAnswer").asString("").trim().ifBlank { null },
         evidence = matched.path("evidence").stringArray()
     )
 }
 
 private fun JsonNode.stringArray(): List<String> {
     return takeIf { isArray }
-        ?.mapNotNull { it.asText().trim().takeIf(String::isNotBlank) }
+        ?.mapNotNull { it.asString("").trim().takeIf(String::isNotBlank) }
         .orEmpty()
 }

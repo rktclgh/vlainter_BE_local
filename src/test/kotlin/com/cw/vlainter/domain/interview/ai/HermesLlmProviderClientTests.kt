@@ -2,14 +2,14 @@ package com.cw.vlainter.domain.interview.ai
 
 import com.cw.vlainter.global.config.properties.AiProvider
 import com.cw.vlainter.global.config.properties.HermesProperties
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.springframework.boot.web.client.RestTemplateBuilder
+import org.springframework.boot.restclient.RestTemplateBuilder
 import java.net.InetSocketAddress
 import java.nio.charset.StandardCharsets
 
@@ -51,9 +51,9 @@ class HermesLlmProviderClientTests {
         )
 
         val requestNode = objectMapper.readTree(lastRequestBody)
-        assertThat(requestNode.path("prompt").asText()).isEqualTo("질문을 생성해 주세요")
-        assertThat(requestNode.path("model").asText()).isEqualTo("hermes-test")
-        assertThat(requestNode.path("profile").asText()).isEqualTo("local")
+        assertThat(requestNode.path("prompt").asString()).isEqualTo("질문을 생성해 주세요")
+        assertThat(requestNode.path("model").asString()).isEqualTo("hermes-test")
+        assertThat(requestNode.path("profile").asString()).isEqualTo("local")
         assertThat(requestNode.path("temperature").asDouble()).isEqualTo(0.3)
         assertThat(requestNode.path("maxTokens").asInt()).isEqualTo(512)
         assertThat(requestNode.has("messages")).isFalse()

@@ -4,7 +4,7 @@ package com.cw.vlainter.domain.interview.ai
 
 import com.cw.vlainter.domain.interview.entity.InterviewLanguage
 import com.cw.vlainter.global.config.properties.AiProperties
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.BeforeEach

@@ -11,7 +11,8 @@ import com.cw.vlainter.domain.user.entity.UserRole
 import com.cw.vlainter.global.exception.GlobalExceptionHandler
 import com.cw.vlainter.global.security.AuthCookieManager
 import com.cw.vlainter.global.security.ClientIpResolver
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonMapperBuilder
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -28,7 +29,7 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseCookie
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -73,7 +74,7 @@ class AuthControllerTests {
         )
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
             .setControllerAdvice(GlobalExceptionHandler())
-            .setMessageConverters(MappingJackson2HttpMessageConverter(jacksonObjectMapper()))
+            .setMessageConverters(JacksonJsonHttpMessageConverter(jacksonMapperBuilder()))
             .build()
     }
 
@@ -188,7 +189,7 @@ class AuthControllerTests {
         )
         val localMockMvc = MockMvcBuilders.standaloneSetup(controller)
             .setControllerAdvice(GlobalExceptionHandler())
-            .setMessageConverters(MappingJackson2HttpMessageConverter(jacksonObjectMapper()))
+            .setMessageConverters(JacksonJsonHttpMessageConverter(jacksonMapperBuilder()))
             .build()
         val request = LoginRequest(email = "tester@vlainter.com", password = "Password123!")
         val loginResult = LoginResult(

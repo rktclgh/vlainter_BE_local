@@ -83,7 +83,7 @@ class InterviewPracticeController(
     fun getLatestIncompleteSession(
         @AuthenticationPrincipal principal: AuthPrincipal,
         @RequestParam(required = false) sessionMode: String?
-    ): ResponseEntity<ResumeInterviewSessionResponse?> {
+    ): ResponseEntity<ResumeInterviewSessionResponse> {
         return ResponseEntity.ok(interviewPracticeService.getLatestIncompleteTechSession(principal, sessionMode))
     }
 

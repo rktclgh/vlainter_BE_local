@@ -4,8 +4,8 @@ import com.cw.vlainter.domain.interview.entity.QaQuestion
 import com.cw.vlainter.domain.interview.entity.InterviewLanguage
 import com.cw.vlainter.domain.interview.entity.QuestionDifficulty
 import com.cw.vlainter.global.config.properties.AiProperties
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
@@ -1772,7 +1772,7 @@ class InterviewAiOrchestrator(
                     referenceAnswer = item.text("referenceAnswer").ifBlank { null },
                     evidence = item["evidence"]
                         ?.takeIf { it.isArray }
-                        ?.mapNotNull { evidenceItem -> evidenceItem.asText().trim().takeIf(String::isNotBlank) }
+                        ?.mapNotNull { evidenceItem -> evidenceItem.asString("").trim().takeIf(String::isNotBlank) }
                         ?: emptyList()
                 )
             }
@@ -1785,7 +1785,7 @@ class InterviewAiOrchestrator(
             ?.takeIf { it.isArray }
             ?.mapIndexedNotNull { index, item ->
                 val questionText = item.text("questionText").ifBlank { return@mapIndexedNotNull null }
-                val rawMaxScore = item["maxScore"]?.takeIf { it.isNumber }?.asInt()
+                val rawMaxScore = item["maxScore"]?.takeIf { it.isNumber }?.asInt(0)
                 val sanitizedMaxScore = sanitizeCourseExamMaxScore(rawMaxScore)
                 GeneratedCourseExamQuestion(
                     questionNo = index + 1,
@@ -1808,7 +1808,7 @@ class InterviewAiOrchestrator(
         }
         val coreTakeaways = node["coreTakeaways"]
             ?.takeIf { it.isArray }
-            ?.mapNotNull { item -> item.asText().trim().takeIf(String::isNotBlank) }
+            ?.mapNotNull { item -> item.asString("").trim().takeIf(String::isNotBlank) }
             .orEmpty()
         if (coreTakeaways.isEmpty()) {
             throw IllegalStateException("핵심 요점 정리가 비어 있습니다.")
@@ -1825,12 +1825,12 @@ class InterviewAiOrchestrator(
                         val subtopicSummary = subtopic.text("summary").trim().takeIf(String::isNotBlank) ?: return@subtopicMap null
                         val keyPoints = subtopic["keyPoints"]
                             ?.takeIf { it.isArray }
-                            ?.mapNotNull { point -> point.asText().trim().takeIf(String::isNotBlank) }
+                            ?.mapNotNull { point -> point.asString("").trim().takeIf(String::isNotBlank) }
                             .orEmpty()
                         if (keyPoints.isEmpty()) return@subtopicMap null
                         val supplementaryNotes = subtopic["supplementaryNotes"]
                             ?.takeIf { it.isArray }
-                            ?.mapNotNull { note -> note.asText().trim().takeIf(String::isNotBlank) }
+                            ?.mapNotNull { note -> note.asString("").trim().takeIf(String::isNotBlank) }
                             .orEmpty()
                         GeneratedCourseMaterialSummarySubtopic(
                             title = subtopicTitle,
@@ -1867,7 +1867,7 @@ class InterviewAiOrchestrator(
         }
         val coreTakeawayAngles = node["coreTakeawayAngles"]
             ?.takeIf { it.isArray }
-            ?.mapNotNull { item -> item.asText().trim().takeIf(String::isNotBlank) }
+            ?.mapNotNull { item -> item.asString("").trim().takeIf(String::isNotBlank) }
             .orEmpty()
         if (coreTakeawayAngles.isEmpty()) {
             throw IllegalStateException("요약 작성 계획 coreTakeawayAngles가 비어 있습니다.")
@@ -1884,7 +1884,7 @@ class InterviewAiOrchestrator(
                         val subtopicSummaryFocus = subtopic.text("summaryFocus").trim().takeIf(String::isNotBlank) ?: return@subtopicMap null
                         val mustUseTerms = subtopic["mustUseTerms"]
                             ?.takeIf { it.isArray }
-                            ?.mapNotNull { term -> term.asText().trim().takeIf(String::isNotBlank) }
+                            ?.mapNotNull { term -> term.asString("").trim().takeIf(String::isNotBlank) }
                             .orEmpty()
                         CourseMaterialSummaryOutlineSubtopic(
                             title = subtopicTitle,
@@ -2329,7 +2329,7 @@ class InterviewAiOrchestrator(
             .takeIf(JsonNode::isArray)
             ?.mapNotNull { node ->
                 node.path("questionText")
-                    .asText()
+                    .asString("")
                     .replace(Regex("\\s+"), " ")
                     .trim()
                     .takeIf { it.length >= 12 }
@@ -2559,7 +2559,7 @@ class InterviewAiOrchestrator(
                     canonicalAnswer = item.text("canonicalAnswer").ifBlank { null },
                     tags = item["tags"]
                         ?.takeIf { it.isArray }
-                        ?.mapNotNull { tag -> tag.asText().trim().takeIf(String::isNotBlank) }
+                        ?.mapNotNull { tag -> tag.asString("").trim().takeIf(String::isNotBlank) }
                         ?: emptyList()
                 )
             }
@@ -2582,7 +2582,7 @@ class InterviewAiOrchestrator(
                             canonicalAnswer = item.text("canonicalAnswer").ifBlank { null },
                             tags = item["tags"]
                                 ?.takeIf { it.isArray }
-                                ?.mapNotNull { tag -> tag.asText().trim().takeIf(String::isNotBlank) }
+                                ?.mapNotNull { tag -> tag.asString("").trim().takeIf(String::isNotBlank) }
                                 ?: emptyList()
                         )
                     }
@@ -3048,7 +3048,7 @@ class InterviewAiOrchestrator(
 
         return runCatching {
             val generated = llmProviderRouter.generateJson(prompt, temperature = 0.2)
-            objectMapper.readTree(generated.text)["text"]?.asText()?.trim().takeIf { !it.isNullOrBlank() } ?: source
+            objectMapper.readTree(generated.text)["text"]?.asString("")?.trim().takeIf { !it.isNullOrBlank() } ?: source
         }.onFailure { ex ->
             logger.warn("인터뷰 텍스트 현지화 실패(language={}, type={}): {}", language, contentType, ex.message)
         }.getOrDefault(source)
@@ -3099,11 +3099,11 @@ class InterviewAiOrchestrator(
             val generated = llmProviderRouter.generateJson(prompt, temperature = 0.2)
             val node = objectMapper.readTree(generated.text)
             LocalizedInterviewContent(
-                questionText = node["questionText"]?.asText()?.trim().takeIf { !it.isNullOrBlank() } ?: normalizedQuestion,
-                modelAnswer = node["modelAnswer"]?.asText()?.trim().takeIf { !it.isNullOrBlank() } ?: normalizedModelAnswer,
+                questionText = node["questionText"]?.asString("")?.trim().takeIf { !it.isNullOrBlank() } ?: normalizedQuestion,
+                modelAnswer = node["modelAnswer"]?.asString("")?.trim().takeIf { !it.isNullOrBlank() } ?: normalizedModelAnswer,
                 evidence = node["evidence"]
                     ?.takeIf { it.isArray }
-                    ?.mapNotNull { it.asText().trim().takeIf(String::isNotBlank) }
+                    ?.mapNotNull { it.asString("").trim().takeIf(String::isNotBlank) }
                     ?: normalizedEvidence
             )
         }.onFailure { ex ->
@@ -3173,16 +3173,16 @@ class InterviewAiOrchestrator(
             objectMapper.readTree(generated.text)["items"]
                 ?.takeIf { it.isArray }
                 ?.mapNotNull { item ->
-                    val key = item["key"]?.asText()?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    val key = item["key"]?.asString("")?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     key to LocalizedInterviewContent(
-                        questionText = item["questionText"]?.asText()?.trim().takeIf { !it.isNullOrBlank() }
+                        questionText = item["questionText"]?.asString("")?.trim().takeIf { !it.isNullOrBlank() }
                             ?: normalized[key]?.questionText
                             ?: return@mapNotNull null,
-                        modelAnswer = item["modelAnswer"]?.asText()?.trim().takeIf { !it.isNullOrBlank() }
+                        modelAnswer = item["modelAnswer"]?.asString("")?.trim().takeIf { !it.isNullOrBlank() }
                             ?: normalized[key]?.modelAnswer,
                         evidence = item["evidence"]
                             ?.takeIf { it.isArray }
-                            ?.mapNotNull { evidenceItem -> evidenceItem.asText().trim().takeIf(String::isNotBlank) }
+                            ?.mapNotNull { evidenceItem -> evidenceItem.asString("").trim().takeIf(String::isNotBlank) }
                             ?: normalized[key]?.evidence
                             ?: emptyList()
                     )
@@ -3441,13 +3441,13 @@ class InterviewAiOrchestrator(
         val results = node["results"]
             ?.takeIf { it.isArray }
             ?.mapNotNull { item ->
-                val index = item["index"]?.asInt() ?: return@mapNotNull null
+                val index = item["index"]?.asInt(0) ?: return@mapNotNull null
                 if (index !in snippets.indices) return@mapNotNull null
                 ValidatedSnippet(
                     index = index,
                     snippet = snippets[index],
-                    accepted = item["accepted"]?.asBoolean() == true,
-                    reason = item["reason"]?.asText()?.trim().orEmpty()
+                    accepted = item["accepted"]?.asBoolean(false) == true,
+                    reason = item["reason"]?.asString("")?.trim().orEmpty()
                 )
             }
             .orEmpty()
@@ -3500,9 +3500,9 @@ class InterviewAiOrchestrator(
         val rawResults = root["items"]
             ?.takeIf { it.isArray }
             ?.mapNotNull { item ->
-                val key = item["key"]?.asText()?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val score = item["score"]?.asInt()
-                val passScore = item["passScore"]?.asInt()
+                val key = item["key"]?.asString("")?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val score = item["score"]?.asInt(0)
+                val passScore = item["passScore"]?.asInt(0)
                 val feedback = item.text("feedback").trim()
                 key to CourseExamEvaluationResult(
                     score = score ?: 0,
@@ -3580,7 +3580,7 @@ class InterviewAiOrchestrator(
         return root["items"]
             ?.takeIf { it.isArray }
             ?.mapNotNull { item ->
-                val key = item["key"]?.asText()?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val key = item["key"]?.asString("")?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 key to parseEvaluationNode(item)
             }
             ?.toMap()
@@ -3601,7 +3601,7 @@ class InterviewAiOrchestrator(
 
         val evidence = node["evidence"]
             ?.takeIf { it.isArray }
-            ?.mapNotNull { it.asText().trim().takeIf(String::isNotBlank) }
+            ?.mapNotNull { it.asString("").trim().takeIf(String::isNotBlank) }
             ?.take(6)
             ?: emptyList()
 
@@ -3620,14 +3620,14 @@ class InterviewAiOrchestrator(
         return runCatching {
             when {
                 value.isNumber -> value.decimalValue()
-                else -> BigDecimal(value.asText().trim())
+                else -> BigDecimal(value.asString("").trim())
             }
         }.getOrDefault(BigDecimal.ZERO)
     }
 
     private fun JsonNode?.text(field: String): String {
         if (this == null || this.isMissingNode) return ""
-        return this[field]?.asText()?.trim().orEmpty()
+        return this[field]?.asString("")?.trim().orEmpty()
     }
 }
 

@@ -75,8 +75,8 @@ VlaInter 백엔드는 위 기능들을 실제로 제공하기 위한 Kotlin + Sp
 
 | 구분 | 사용 기술 |
 | --- | --- |
-| Language | Kotlin 1.9.25, Java 21 |
-| Framework | Spring Boot 3.5.16, Spring Web, Spring Security, Spring Data JPA |
+| Language | Kotlin 2.3.21, Java 21 |
+| Framework | Spring Boot 4.1.3, Spring Web, Spring Security, Spring Data JPA |
 | Database | PostgreSQL, H2(test) |
 | Cache / Session | Redis (Upstash 포함) |
 | Storage | AWS S3 |

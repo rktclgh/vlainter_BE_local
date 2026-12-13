@@ -10,7 +10,7 @@ import com.cw.vlainter.domain.interview.entity.InterviewStatus
 import com.cw.vlainter.domain.interview.repository.InterviewSessionRepository
 import com.cw.vlainter.domain.user.entity.UserStatus
 import com.cw.vlainter.domain.user.repository.UserRepository
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.springframework.data.domain.PageRequest
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
