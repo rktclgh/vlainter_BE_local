@@ -2,7 +2,7 @@ package com.cw.vlainter.domain.payment.client
 
 import com.cw.vlainter.global.config.properties.PortoneProperties
 import com.fasterxml.jackson.annotation.JsonProperty
-import org.springframework.boot.web.client.RestTemplateBuilder
+import org.springframework.boot.restclient.RestTemplateBuilder
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
@@ -26,8 +26,8 @@ class PortoneApiClient(
     private val portoneProperties: PortoneProperties
 ) : PortoneClient {
     private val restTemplate: RestTemplate = restTemplateBuilder
-        .setConnectTimeout(Duration.ofSeconds(3))
-        .setReadTimeout(Duration.ofSeconds(5))
+        .connectTimeout(Duration.ofSeconds(3))
+        .readTimeout(Duration.ofSeconds(5))
         .build()
     private val tokenLock = ReentrantLock()
 
@@ -161,7 +161,7 @@ class PortoneApiClient(
         )
     }
 
-    private fun <T> exchange(
+    private fun <T : Any> exchange(
         url: String,
         method: HttpMethod,
         entity: HttpEntity<*>,

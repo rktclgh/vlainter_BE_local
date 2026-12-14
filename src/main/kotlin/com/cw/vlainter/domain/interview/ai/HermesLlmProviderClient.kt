@@ -3,10 +3,10 @@ package com.cw.vlainter.domain.interview.ai
 import com.cw.vlainter.global.config.properties.AiProvider
 import com.cw.vlainter.global.config.properties.HermesProperties
 import com.fasterxml.jackson.annotation.JsonInclude
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
-import org.springframework.boot.web.client.RestTemplateBuilder
+import org.springframework.boot.restclient.RestTemplateBuilder
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -87,7 +87,7 @@ class HermesLlmProviderClient(
         }
     }
 
-    private fun <T> post(
+    private fun <T : Any> post(
         url: String,
         entity: HttpEntity<*>,
         responseType: Class<T>
@@ -199,7 +199,7 @@ class HermesLlmProviderClient(
 
 private fun JsonNode.asNonBlankText(): String? {
     if (isMissingNode || isNull) return null
-    return asText().trim().takeIf { it.isNotBlank() }
+    return asString("").trim().takeIf { it.isNotBlank() }
 }
 
 @JsonInclude(JsonInclude.Include.NON_NULL)

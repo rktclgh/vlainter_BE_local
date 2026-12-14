@@ -6,7 +6,8 @@ import com.cw.vlainter.domain.academic.entity.AcademicDepartment
 import com.cw.vlainter.domain.academic.entity.AcademicUniversity
 import com.cw.vlainter.domain.academic.repository.AcademicDepartmentRepository
 import com.cw.vlainter.domain.academic.repository.AcademicUniversityRepository
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
@@ -721,20 +722,20 @@ class AcademicSearchService(
         return runCatching {
             val root = objectMapper.readTree(trimmedBody)
             val header = root.path("response").path("header")
-            val resultCode = header.path("resultCode").asText()
+            val resultCode = header.path("resultCode").asString("")
             if (resultCode.isNotBlank() && resultCode != "00") {
                 if (resultCode != "03") {
                     logger.warn(
                         "대학교/학과 공공데이터 API 비정상 응답 code={} message={}",
                         resultCode,
-                        header.path("resultMsg").asText()
+                        header.path("resultMsg").asString("")
                     )
                 }
                 return emptyList()
             }
             val itemsNode = root.path("response").path("body").path("items")
             if (!itemsNode.isArray) return emptyList()
-            itemsNode.map { node -> ApiItemNode(node) }
+            itemsNode.values().map { node -> ApiItemNode(node) }
         }.onFailure { ex ->
             logger.warn("대학교/학과 JSON 응답 파싱 실패: {}", ex.message)
         }.getOrElse { emptyList() }
@@ -874,9 +875,9 @@ class AcademicSearchService(
             .take(MAX_RESULT_SIZE)
     }
 
-    private class ApiItemNode(private val node: com.fasterxml.jackson.databind.JsonNode) {
+    private class ApiItemNode(private val node: JsonNode) {
         fun valueOf(tagName: String): String {
-            return node.path(tagName).asText("").trim()
+            return node.path(tagName).asString("").trim()
         }
 
         fun toUniversityResponse(): UniversitySearchItemResponse? {

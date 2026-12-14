@@ -49,9 +49,9 @@ import com.cw.vlainter.domain.user.service.UserGeminiApiKeyService
 import com.cw.vlainter.domain.user.repository.UserRepository
 import com.cw.vlainter.global.config.properties.AiProvider
 import com.cw.vlainter.global.security.AuthPrincipal
-import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import jakarta.persistence.EntityManager
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DataIntegrityViolationException
@@ -1130,18 +1130,18 @@ class InterviewPracticeService(
         val queue = node["queue"]
             ?.takeIf { it.isArray }
             ?.mapNotNull { item ->
-                val type = item["kind"]?.asText()?.trim()?.uppercase()
-                    ?: item["type"]?.asText()?.trim()?.uppercase()
+                val type = item["kind"]?.asString("")?.trim()?.uppercase()
+                    ?: item["type"]?.asString("")?.trim()?.uppercase()
                     ?: return@mapNotNull null
-                val id = item["id"]?.asLong() ?: return@mapNotNull null
+                val id = item["id"]?.asLong(0L) ?: return@mapNotNull null
                 runCatching { QuestionRef(InterviewQuestionKind.valueOf(type), id) }.getOrNull()
             }
             ?: node["questionIds"]?.mapNotNull { idNode ->
                 if (!idNode.canConvertToLong()) return@mapNotNull null
-                QuestionRef(InterviewQuestionKind.TECH, idNode.asLong())
+                QuestionRef(InterviewQuestionKind.TECH, idNode.asLong(0L))
             }
             ?: emptyList()
-        val cursor = node["cursor"]?.asInt() ?: 0
+        val cursor = node["cursor"]?.asInt(0) ?: 0
         val meta = node["meta"]
             ?.takeIf { it.isObject }
             ?.properties()
@@ -1149,9 +1149,9 @@ class InterviewPracticeService(
             ?.associate { (key, value) ->
                 key to when {
                     value.isNull -> null
-                    value.isBoolean -> value.asBoolean()
+                    value.isBoolean -> value.asBoolean(false)
                     value.isNumber -> value.numberValue()
-                    value.isTextual -> value.asText()
+                    value.isString -> value.asString("")
                     else -> value
                 }
             }
@@ -1180,7 +1180,7 @@ class InterviewPracticeService(
         if (configJson.isNullOrBlank()) return true
         val root = runCatching { objectMapper.readTree(configJson) }.getOrNull() ?: return true
         val saveHistoryNode = root.path("meta").path("saveHistory")
-        return !saveHistoryNode.isBoolean || saveHistoryNode.asBoolean()
+        return !saveHistoryNode.isBoolean || saveHistoryNode.asBoolean(false)
     }
 
     private fun toSessionHistoryResponse(session: InterviewSession): InterviewSessionHistoryResponse {
@@ -1192,16 +1192,16 @@ class InterviewPracticeService(
             sessionId = session.id,
             status = session.status.name,
             mode = session.mode.name,
-            language = meta?.get("language")?.asText()?.takeIf { it.isNotBlank() } ?: InterviewLanguage.KO.name,
-            questionCount = meta?.get("questionCount")?.asInt() ?: max(parsed.queueSize, turns.size),
-            difficulty = meta?.get("difficulty")?.asText() ?: turns.firstOrNull()?.difficulty,
-            difficultyRating = meta?.get("difficultyRating")?.asInt()
+            language = meta?.get("language")?.asString("")?.takeIf { it.isNotBlank() } ?: InterviewLanguage.KO.name,
+            questionCount = meta?.get("questionCount")?.asInt(0) ?: max(parsed.queueSize, turns.size),
+            difficulty = meta?.get("difficulty")?.asString("") ?: turns.firstOrNull()?.difficulty,
+            difficultyRating = meta?.get("difficultyRating")?.asInt(0)
                 ?: difficultyToRating(turns.firstOrNull()?.difficulty?.let { runCatching { QuestionDifficulty.valueOf(it) }.getOrNull() }),
-            categoryId = meta?.get("categoryId")?.takeIf { it.canConvertToLong() }?.asLong()
+            categoryId = meta?.get("categoryId")?.takeIf { it.canConvertToLong() }?.asLong(0L)
                 ?: turns.firstOrNull()?.category?.id,
-            categoryName = meta?.get("categoryName")?.asText()?.takeIf { it.isNotBlank() }
+            categoryName = meta?.get("categoryName")?.asString("")?.takeIf { it.isNotBlank() }
                 ?: turns.firstOrNull()?.categorySnapshot,
-            jobName = meta?.get("jobName")?.asText()?.takeIf { it.isNotBlank() },
+            jobName = meta?.get("jobName")?.asString("")?.takeIf { it.isNotBlank() },
             selectedDocuments = parsed.selectedDocuments,
             startedAt = session.startedAt,
             finishedAt = session.finishedAt
@@ -1269,23 +1269,23 @@ class InterviewPracticeService(
             sessionId = session.id,
             status = session.status.name,
             mode = session.mode.name,
-            language = meta?.get("language")?.asText()?.takeIf { it.isNotBlank() } ?: InterviewLanguage.KO.name,
+            language = meta?.get("language")?.asString("")?.takeIf { it.isNotBlank() } ?: InterviewLanguage.KO.name,
             currentQuestion = toInterviewQuestionResponse(currentTurn),
-            questionCount = meta?.get("questionCount")?.asInt() ?: max(parsed.queueSize, turns.size),
-            difficulty = meta?.get("difficulty")?.asText() ?: turns.firstOrNull()?.difficulty,
-            difficultyRating = meta?.get("difficultyRating")?.asInt()
+            questionCount = meta?.get("questionCount")?.asInt(0) ?: max(parsed.queueSize, turns.size),
+            difficulty = meta?.get("difficulty")?.asString("") ?: turns.firstOrNull()?.difficulty,
+            difficultyRating = meta?.get("difficultyRating")?.asInt(0)
                 ?: difficultyToRating(turns.firstOrNull()?.difficulty?.let { runCatching { QuestionDifficulty.valueOf(it) }.getOrNull() }),
-            categoryId = meta?.get("categoryId")?.takeIf { it.canConvertToLong() }?.asLong()
+            categoryId = meta?.get("categoryId")?.takeIf { it.canConvertToLong() }?.asLong(0L)
                 ?: turns.firstOrNull()?.category?.id,
-            categoryName = meta?.get("categoryName")?.asText()?.takeIf { it.isNotBlank() }
+            categoryName = meta?.get("categoryName")?.asString("")?.takeIf { it.isNotBlank() }
                 ?: turns.firstOrNull()?.categorySnapshot,
-            jobName = meta?.get("jobName")?.asText()?.takeIf { it.isNotBlank() },
+            jobName = meta?.get("jobName")?.asString("")?.takeIf { it.isNotBlank() },
             selectedDocuments = parsed.selectedDocuments,
-            questionSetId = meta?.get("questionSetId")?.takeIf { it.canConvertToLong() }?.asLong()
+            questionSetId = meta?.get("questionSetId")?.takeIf { it.canConvertToLong() }?.asLong(0L)
                 ?: session.questionSet?.id,
-            includeSelfIntroduction = meta?.get("includeSelfIntroduction")?.asBoolean() == true,
-            providerUsed = meta?.get("providerUsed")?.asText()?.takeIf { it.isNotBlank() },
-            fallbackDepth = meta?.get("fallbackDepth")?.asInt() ?: 0
+            includeSelfIntroduction = meta?.get("includeSelfIntroduction")?.asBoolean(false) == true,
+            providerUsed = meta?.get("providerUsed")?.asString("")?.takeIf { it.isNotBlank() },
+            fallbackDepth = meta?.get("fallbackDepth")?.asInt(0) ?: 0
         )
     }
 
@@ -1304,7 +1304,7 @@ class InterviewPracticeService(
             selectedDocumentsNode.isArray -> selectedDocumentsNode
                 .mapNotNull { item -> item.toInterviewHistoryDocumentResponse() }
             selectedDocumentsNode.isObject -> selectedDocumentsNode
-                .fieldNames()
+                .propertyNames()
                 .asSequence()
                 .mapNotNull { fieldName -> selectedDocumentsNode.get(fieldName)?.toInterviewHistoryDocumentResponse() }
                 .toList()
@@ -1316,7 +1316,7 @@ class InterviewPracticeService(
     private fun resolveInterviewLanguage(configJson: String?): InterviewLanguage {
         if (configJson.isNullOrBlank()) return InterviewLanguage.KO
         val root = runCatching { objectMapper.readTree(configJson) }.getOrNull() ?: return InterviewLanguage.KO
-        val raw = root.path("meta").path("language").asText().trim().uppercase()
+        val raw = root.path("meta").path("language").asString("").trim().uppercase()
         return runCatching { InterviewLanguage.valueOf(raw) }.getOrDefault(InterviewLanguage.KO)
     }
 
@@ -1337,13 +1337,13 @@ class InterviewPracticeService(
     }
 
     private fun JsonNode.toInterviewHistoryDocumentResponse(): InterviewHistoryDocumentResponse? {
-        val label = this["label"]?.asText()?.trim().orEmpty()
+        val label = this["label"]?.asString("")?.trim().orEmpty()
         if (label.isBlank()) return null
         return InterviewHistoryDocumentResponse(
-            fileId = this["fileId"]?.takeIf { it.canConvertToLong() }?.asLong(),
-            fileType = this["fileType"]?.asText(),
+            fileId = this["fileId"]?.takeIf { it.canConvertToLong() }?.asLong(0L),
+            fileType = this["fileType"]?.asString(""),
             label = label,
-            ocrUsed = this["ocrUsed"]?.asBoolean() == true
+            ocrUsed = this["ocrUsed"]?.asBoolean(false) == true
         )
     }
 

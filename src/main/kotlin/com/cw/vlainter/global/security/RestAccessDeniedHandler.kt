@@ -1,7 +1,7 @@
 package com.cw.vlainter.global.security
 
 import com.cw.vlainter.global.exception.ApiErrorResponse
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpStatus
@@ -17,7 +17,7 @@ class RestAccessDeniedHandler(
     override fun handle(
         request: HttpServletRequest,
         response: HttpServletResponse,
-        accessDeniedException: AccessDeniedException?
+        accessDeniedException: AccessDeniedException
     ) {
         val requestPath = resolveRequestPath(request)
         if (!requestPath.startsWith("/api/")) {

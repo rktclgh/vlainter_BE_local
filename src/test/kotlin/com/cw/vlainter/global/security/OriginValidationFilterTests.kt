@@ -3,7 +3,7 @@ package com.cw.vlainter.global.security
 import com.cw.vlainter.global.config.properties.CookieProperties
 import com.cw.vlainter.global.config.properties.CorsProperties
 import com.cw.vlainter.global.config.properties.JwtProperties
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

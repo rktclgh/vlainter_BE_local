@@ -1,9 +1,10 @@
 package com.cw.vlainter.global.exception
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonMapperBuilder
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
 import org.springframework.http.MediaType
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpMethod
@@ -29,7 +30,7 @@ class GlobalExceptionHandlerTests {
         mockMvc = MockMvcBuilders
             .standaloneSetup(TestExceptionController())
             .setControllerAdvice(GlobalExceptionHandler())
-            .setMessageConverters(MappingJackson2HttpMessageConverter(jacksonObjectMapper()))
+            .setMessageConverters(JacksonJsonHttpMessageConverter(jacksonMapperBuilder()))
             .build()
     }
 
@@ -102,7 +103,7 @@ class GlobalExceptionHandlerTests {
 
         @GetMapping("/test-errors/missing-resource")
         fun missingResource(): String {
-            throw NoResourceFoundException(HttpMethod.GET, "/test-errors/missing-resource")
+            throw NoResourceFoundException(HttpMethod.GET, "/test-errors/missing-resource", "test-errors/missing-resource")
         }
 
         @GetMapping("/test-errors/get-only")

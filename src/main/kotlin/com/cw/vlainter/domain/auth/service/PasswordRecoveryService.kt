@@ -49,7 +49,7 @@ class PasswordRecoveryService(
         enforceIssueRateLimit(email)
 
         val temporaryPassword = generateTemporaryPassword()
-        user.password = passwordEncoder.encode(temporaryPassword)
+        user.password = passwordEncoder.encode(temporaryPassword)!!
         userRepository.save(user)
 
         try {
