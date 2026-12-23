@@ -102,6 +102,7 @@ import java.security.MessageDigest
 import java.awt.Color
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
+import java.util.concurrent.RejectedExecutionException
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.min
@@ -250,7 +251,12 @@ class DocumentInterviewService(
 
         if (shouldSchedule) {
             runAfterCommit {
-                selfProvider.getObject().ingestDocumentAsync(job.id)
+                try {
+                    selfProvider.getObject().ingestDocumentAsync(job.id)
+                } catch (ex: RejectedExecutionException) {
+                    logger.warn("document ingestion rejected jobId={} reason={}", job.id, ex.message)
+                    selfProvider.getObject().markIngestionFailed(job.id, "문서 분석 대기열이 가득 찼습니다. 잠시 후 다시 시도해 주세요.")
+                }
             }
         }
 
@@ -312,7 +318,7 @@ class DocumentInterviewService(
         documentIngestionJobRepository.save(job)
     }
 
-    @Async
+    @Async("documentIngestionExecutor")
     fun ingestDocumentAsync(jobId: Long) {
         runCatching { selfProvider.getObject().ingestDocumentSync(jobId) }
             .onFailure { ex ->
@@ -1915,7 +1921,7 @@ class DocumentInterviewService(
         val imagePath = Files.createTempFile("vlainter-image-ocr-", ".$format")
         val outputBase = imagePath.resolveSibling(imagePath.fileName.toString().removeSuffix(".$format"))
         return try {
-            val image = ByteArrayInputStream(bytes).use(ImageIO::read)
+            val image = DocumentRenderLimits.readImage(bytes)
             if (image != null) {
                 writePreparedImageForOcr(image, imagePath)
             } else {
@@ -1957,8 +1963,8 @@ class DocumentInterviewService(
     private fun extractPdfVisualAssets(bytes: ByteArray): List<ExtractedCourseVisualAsset> {
         return PDDocument.load(ByteArrayInputStream(bytes)).use { document ->
             val renderer = PDFRenderer(document)
-            (0 until document.numberOfPages).map { pageIndex ->
-                val image = renderer.renderImageWithDPI(pageIndex, COURSE_VISUAL_RENDER_DPI)
+            (0 until min(document.numberOfPages, DocumentRenderLimits.MAX_VISUAL_PAGES)).map { pageIndex ->
+                val image = renderPdfPage(document, renderer, pageIndex, COURSE_VISUAL_RENDER_DPI)
                 ExtractedCourseVisualAsset(
                     assetType = StudentCourseMaterialVisualAssetType.PDF_PAGE_RENDER,
                     assetOrder = pageIndex + 1,
@@ -1974,17 +1980,29 @@ class DocumentInterviewService(
         }
     }
 
+    private fun renderPdfPage(document: PDDocument, renderer: PDFRenderer, pageIndex: Int, dpi: Float): BufferedImage {
+        val page = document.getPage(pageIndex)
+        return renderer.renderImageWithDPI(
+            pageIndex,
+            DocumentRenderLimits.pdfDpi(page.cropBox.width, page.cropBox.height, dpi)
+        )
+    }
+
     private fun extractPptxVisualAssets(bytes: ByteArray): List<ExtractedCourseVisualAsset> {
         return XMLSlideShow(ByteArrayInputStream(bytes)).use { slideShow ->
             val pageSize = slideShow.pageSize
-            slideShow.slides.mapIndexed { index, slide ->
-                val image = BufferedImage(pageSize.width, pageSize.height, BufferedImage.TYPE_INT_RGB)
+            val scale = DocumentRenderLimits.scale(pageSize.width, pageSize.height, 1.0)
+            val renderWidth = max(1, (pageSize.width * scale).toInt())
+            val renderHeight = max(1, (pageSize.height * scale).toInt())
+            slideShow.slides.take(DocumentRenderLimits.MAX_VISUAL_PAGES).mapIndexed { index, slide ->
+                val image = BufferedImage(renderWidth, renderHeight, BufferedImage.TYPE_INT_RGB)
                 val graphics = image.createGraphics()
                 try {
                     graphics.color = Color.WHITE
-                    graphics.fillRect(0, 0, pageSize.width, pageSize.height)
+                    graphics.fillRect(0, 0, renderWidth, renderHeight)
                     graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
                     graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+                    graphics.scale(scale, scale)
                     slide.draw(graphics)
                 } finally {
                     graphics.dispose()
@@ -2147,9 +2165,7 @@ class DocumentInterviewService(
 
     private fun decodeImageDimensions(bytes: ByteArray): Pair<Int, Int>? {
         return runCatching {
-            ByteArrayInputStream(bytes).use { input ->
-                ImageIO.read(input)?.let { image -> image.width to image.height }
-            }
+            DocumentRenderLimits.imageSize(bytes)
         }.getOrNull()
     }
 
@@ -2340,11 +2356,11 @@ class DocumentInterviewService(
         val renderer = PDFRenderer(document)
         val pageTexts = mutableListOf<String>()
 
-        for (pageIndex in 0 until document.numberOfPages) {
+        for (pageIndex in 0 until min(document.numberOfPages, DocumentRenderLimits.MAX_OCR_PAGES)) {
             val imagePath = Files.createTempFile("vlainter-ocr-$pageIndex-", ".png")
             val outputBase = imagePath.resolveSibling(imagePath.fileName.toString().removeSuffix(".png"))
             try {
-                val image = renderer.renderImageWithDPI(pageIndex, ocrProperties.renderDpi)
+                val image = renderPdfPage(document, renderer, pageIndex, ocrProperties.renderDpi)
                 writePreparedImageForOcr(image, imagePath)
                 val text = runTesseract(imagePath, outputBase, languages)
                 if (text.isNotBlank()) {
@@ -2408,7 +2424,8 @@ class DocumentInterviewService(
     }
 
     private fun prepareImageForOcr(source: BufferedImage): BufferedImage {
-        val scale = if (source.width >= OCR_MIN_RENDER_WIDTH) 1.0 else OCR_MIN_RENDER_WIDTH.toDouble() / source.width.toDouble()
+        val requestedScale = if (source.width >= OCR_MIN_RENDER_WIDTH) 1.0 else OCR_MIN_RENDER_WIDTH.toDouble() / source.width.toDouble()
+        val scale = DocumentRenderLimits.scale(source.width, source.height, requestedScale)
         val targetWidth = max(1, (source.width * scale).roundToInt())
         val targetHeight = max(1, (source.height * scale).roundToInt())
         val scaled = BufferedImage(targetWidth, targetHeight, BufferedImage.TYPE_BYTE_GRAY)

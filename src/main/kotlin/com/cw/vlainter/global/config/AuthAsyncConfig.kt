@@ -34,6 +34,20 @@ class AuthAsyncConfig {
         }
     }
 
+    @Bean(name = ["documentIngestionExecutor"])
+    fun documentIngestionExecutor(): Executor {
+        return ThreadPoolTaskExecutor().apply {
+            corePoolSize = 2
+            maxPoolSize = 2
+            queueCapacity = 50
+            setThreadNamePrefix("document-ingestion-")
+            setRejectedExecutionHandler(ThreadPoolExecutor.AbortPolicy())
+            setWaitForTasksToCompleteOnShutdown(true)
+            setAwaitTerminationSeconds(20)
+            initialize()
+        }
+    }
+
     @Bean(name = ["studentCourseSummaryExecutor"])
     fun studentCourseSummaryExecutor(): Executor {
         return ThreadPoolTaskExecutor().apply {
