@@ -18,14 +18,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 
-HOST = os.getenv("HERMES_PROXY_HOST", "0.0.0.0")
+HOST = os.getenv("HERMES_PROXY_HOST", "127.0.0.1")
 PORT = int(os.getenv("HERMES_PROXY_PORT", "8788"))
 UPSTREAM_URL = os.getenv(
     "HERMES_UPSTREAM_URL",
     "http://127.0.0.1:8642/v1/chat/completions",
 )
 UPSTREAM_API_KEY = os.getenv("HERMES_UPSTREAM_API_KEY", "")
-PROXY_API_KEY = os.getenv("HERMES_PROXY_API_KEY", "")
+PROXY_API_KEY = os.getenv("HERMES_PROXY_API_KEY", "").strip()
 DEFAULT_MODEL = os.getenv("HERMES_MODEL", "vlainter-stateless-llm")
 TIMEOUT_SECONDS = float(os.getenv("HERMES_PROXY_TIMEOUT_SECONDS", "120"))
 
@@ -166,6 +166,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    if not PROXY_API_KEY:
+        raise SystemExit("HERMES_PROXY_API_KEY is required")
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"vlainter Hermes proxy listening on http://{HOST}:{PORT}/generate", flush=True)
     server.serve_forever()

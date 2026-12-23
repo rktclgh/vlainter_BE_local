@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import json
 import os
+import hmac
 import subprocess
+import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 
-HOST = os.getenv("HERMES_ENDPOINT_BIND", "0.0.0.0")
+HOST = os.getenv("HERMES_ENDPOINT_BIND", "127.0.0.1")
 PORT = int(os.getenv("HERMES_ENDPOINT_PORT", "8788"))
 API_KEY = os.getenv("HERMES_API_KEY", "").strip()
 CLI = os.getenv("HERMES_CLI", "/home/song/.hermes/hermes-agent/venv/bin/python")
@@ -22,7 +24,10 @@ MODULE = os.getenv("HERMES_CLI_MODULE", "hermes_cli.main")
 PROVIDER = os.getenv("HERMES_CLI_PROVIDER", "openai-codex")
 MODEL = os.getenv("HERMES_CLI_MODEL", "gpt-5.4-mini")
 TIMEOUT_SECONDS = int(os.getenv("HERMES_CLI_TIMEOUT_SECONDS", "180"))
-WORKDIR = os.getenv("HERMES_CLI_WORKDIR", "/home/song/Desktop/vlainter")
+# Prompts carry user-written text, so the CLI must not get shell or file tools.
+# "clarify" is the smallest built-in toolset; an empty value would enable them all.
+TOOLSETS = os.getenv("HERMES_CLI_TOOLSETS", "").strip() or "clarify"
+ENV_ALLOWLIST = ("PATH", "HOME", "LANG", "LC_ALL", "TZ", "HERMES_HOME")
 
 
 def _json_response(handler: BaseHTTPRequestHandler, status: int, payload: dict[str, Any]) -> None:
@@ -71,11 +76,11 @@ class Handler(BaseHTTPRequestHandler):
             _json_response(self, 404, {"error": "not_found"})
             return
 
-        if API_KEY:
-            expected = f"Bearer {API_KEY}"
-            if self.headers.get("Authorization", "") != expected:
-                _json_response(self, 401, {"error": "unauthorized"})
-                return
+        expected = f"Bearer {API_KEY}".encode("utf-8")
+        provided = self.headers.get("Authorization", "").encode("utf-8")
+        if not API_KEY or not hmac.compare_digest(provided, expected):
+            _json_response(self, 401, {"error": "unauthorized"})
+            return
 
         try:
             payload = json.loads(_read_body(self).decode("utf-8") or "{}")
@@ -106,23 +111,27 @@ class Handler(BaseHTTPRequestHandler):
             "--model",
             MODEL,
             "--ignore-rules",
+            "--toolsets",
+            TOOLSETS,
         ]
 
-        env = os.environ.copy()
+        # The service environment holds the app secrets; pass only what the CLI needs.
+        env = {name: os.environ[name] for name in ENV_ALLOWLIST if name in os.environ}
         env.setdefault("HERMES_HOME", "/home/song/.hermes")
         env.setdefault("PYTHONUNBUFFERED", "1")
 
         try:
-            completed = subprocess.run(
-                command,
-                cwd=WORKDIR,
-                env=env,
-                text=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                timeout=TIMEOUT_SECONDS,
-                check=False,
-            )
+            with tempfile.TemporaryDirectory(prefix="vlainter-hermes-") as workdir:
+                completed = subprocess.run(
+                    command,
+                    cwd=workdir,
+                    env=env,
+                    text=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=TIMEOUT_SECONDS,
+                    check=False,
+                )
         except subprocess.TimeoutExpired:
             _json_response(self, 504, {"error": "timeout", "message": "Hermes one-shot timed out"})
             return
@@ -156,6 +165,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    if not API_KEY:
+        raise SystemExit("HERMES_API_KEY is required")
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"vlainter Hermes one-shot endpoint listening on http://{HOST}:{PORT}", flush=True)
     server.serve_forever()
