@@ -133,6 +133,7 @@ class UserServiceTests {
         userService().changeMyPassword(principal, request)
 
         assertThat(user.password).isEqualTo("encoded-new-password")
+        then(loginSessionStore).should().deleteAllByUserId(user.id)
         then(userRepository).should().save(user)
     }
 
@@ -307,6 +308,7 @@ class UserServiceTests {
         assertThat(response.name).isEqualTo("Updated Name")
         assertThat(response.status).isEqualTo(UserStatus.ACTIVE)
         assertThat(response.role).isEqualTo(UserRole.ADMIN)
+        then(loginSessionStore).should().deleteAllByUserId(targetUser.id)
     }
 
     @Test

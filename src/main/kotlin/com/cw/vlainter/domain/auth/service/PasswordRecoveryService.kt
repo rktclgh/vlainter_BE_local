@@ -3,6 +3,7 @@ package com.cw.vlainter.domain.auth.service
 import com.cw.vlainter.domain.user.entity.UserStatus
 import com.cw.vlainter.domain.user.repository.UserRepository
 import com.cw.vlainter.global.mail.EmailTemplateService
+import com.cw.vlainter.global.security.LoginSessionStore
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.http.HttpStatus
@@ -25,6 +26,7 @@ class PasswordRecoveryService(
     private val mailSender: JavaMailSender,
     private val redisTemplate: StringRedisTemplate,
     private val emailTemplateService: EmailTemplateService,
+    private val loginSessionStore: LoginSessionStore,
     @Value("\${spring.mail.username:}")
     private val senderEmail: String
 ) {
@@ -62,6 +64,7 @@ class PasswordRecoveryService(
                 ex
             )
         }
+        loginSessionStore.deleteAllByUserId(user.id)
     }
 
     private fun validateInputs(email: String, name: String) {
