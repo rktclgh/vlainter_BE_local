@@ -493,6 +493,29 @@ class QuestionSetServiceTests {
     }
 
     @Test
+    fun `GLOBAL로 공개된 다른 사용자의 세트에도 질문을 추가할 수 없다`() {
+        val set = QaQuestionSet(
+            id = 100L,
+            ownerUser = createUser(id = 99L, email = "owner@vlainter.com"),
+            ownerType = QuestionSetOwnerType.USER,
+            title = "공개 세트",
+            visibility = QuestionSetVisibility.GLOBAL
+        )
+        given(questionSetRepository.findByIdAndDeletedAtIsNull(100L)).willReturn(set)
+
+        val exception = assertThrows(ResponseStatusException::class.java) {
+            createService().addQuestionToSet(
+                principal = AuthPrincipal(userId = 7L, email = "tester@vlainter.com", sessionId = "S", role = UserRole.USER),
+                setId = 100L,
+                request = baseAddRequest()
+            )
+        }
+
+        assertThat(exception.statusCode).isEqualTo(HttpStatus.FORBIDDEN)
+        then(questionSetItemRepository).shouldHaveNoInteractions()
+    }
+
+    @Test
     fun `이미 포함된 질문은 중복 추가할 수 없다`() {
         val actor = createUser(id = 7L)
         val set = QaQuestionSet(

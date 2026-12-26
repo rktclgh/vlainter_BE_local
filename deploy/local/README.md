@@ -172,6 +172,7 @@ GEMINI_API_KEY=<your-gemini-api-key>
 GEMINI_EMBEDDING_MODEL=gemini-embedding-001
 GEMINI_EMBEDDING_OUTPUT_DIMENSIONALITY=768
 HERMES_ENDPOINT=http://host.docker.internal:8788/generate
+HERMES_API_KEY=<random-secret>
 HERMES_PROFILE=vlainter-stateless-llm
 HERMES_ENDPOINT_BIND=0.0.0.0
 HERMES_ENDPOINT_PORT=8788
@@ -192,6 +193,8 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now vlainter-hermes-endpoint.service
 curl http://127.0.0.1:8788/health
 ```
+
+`HERMES_API_KEY` is required: the endpoint refuses to start without it. Prompts contain user-written text, so the CLI runs with only the `clarify` toolset (`HERMES_CLI_TOOLSETS` overrides it), an empty working directory, and none of the app secrets in its environment. Do not add toolsets with shell, file, or web access.
 
 The Hermes side should be exposed as a stateless one-shot endpoint for VlaInter. Use a dedicated Hermes profile such as `vlainter-stateless-llm` with memory, tools, workspace side effects, and session carryover disabled or ignored. VlaInter sends one prompt per request and expects one JSON-compatible response body.
 

@@ -31,6 +31,9 @@ class KakaoAuthService(
             ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "카카오 계정 정보가 유효하지 않습니다.")
         val kakaoEmail = account.email?.trim()?.lowercase()
             ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "카카오 이메일 동의가 필요합니다.")
+        if (account.isEmailValid != true || account.isEmailVerified != true) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "카카오 계정의 이메일 인증을 완료한 뒤 다시 시도해 주세요.")
+        }
         val profileName = account.profile.nickname
 
         if (!clientIdFromClient.isNullOrBlank()) {
@@ -136,6 +139,10 @@ data class KakaoUserInfoResponse(
 
 data class KakaoAccount(
     val email: String? = null,
+    @JsonProperty("is_email_valid")
+    val isEmailValid: Boolean? = null,
+    @JsonProperty("is_email_verified")
+    val isEmailVerified: Boolean? = null,
     val profile: KakaoProfile = KakaoProfile()
 )
 

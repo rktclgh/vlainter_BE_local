@@ -187,12 +187,14 @@ class LoginSessionStore(
         redisTemplate.delete(key(sessionId))
     }
 
-    fun deleteAllByUserId(userId: Long) {
+    fun deleteAllByUserId(userId: Long, exceptSessionId: String? = null) {
         try {
             val sessionKeys = redisTemplate.keys("auth:session:*")
             if (sessionKeys.isEmpty()) return
 
+            val keptKey = exceptSessionId?.let(::key)
             sessionKeys.forEach { sessionKey ->
+                if (sessionKey == keptKey) return@forEach
                 val storedUserId = redisTemplate.opsForHash<String, String>()
                     .get(sessionKey, "userId")
                     ?.toLongOrNull()
