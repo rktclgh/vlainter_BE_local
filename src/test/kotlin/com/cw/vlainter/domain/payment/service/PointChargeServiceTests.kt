@@ -125,6 +125,36 @@ class PointChargeServiceTests {
     }
 
     @Test
+    fun confirmChargeDoesNotRewardAlreadyCancelledCharge() {
+        val user = createUser(point = 500L)
+        val charge = PointCharge(
+            id = 1L,
+            user = user,
+            merchantUid = "merchant-1",
+            requestedAmount = 10_000,
+            rewardPoint = 10_000L,
+            status = PointChargeStatus.CANCELLED
+        )
+        given(userRepository.findById(user.id)).willReturn(Optional.of(user))
+        given(pointChargeRepository.findByMerchantUid("merchant-1")).willReturn(Optional.of(charge))
+        given(pointChargeRepository.findForUpdateByMerchantUid("merchant-1")).willReturn(charge)
+        given(portoneClient.getPaymentByMerchantUid("merchant-1")).willReturn(
+            PortonePayment(impUid = "imp-1", merchantUid = "merchant-1", status = "paid", amount = BigDecimal("10000"))
+        )
+
+        val exception = assertThrows<ResponseStatusException> {
+            service().confirmCharge(
+                createPrincipal(user),
+                ConfirmPointChargeRequest(impUid = "imp-1", merchantUid = "merchant-1")
+            )
+        }
+
+        assertThat(exception.statusCode).isEqualTo(HttpStatus.CONFLICT)
+        assertThat(charge.status).isEqualTo(PointChargeStatus.CANCELLED)
+        assertThat(user.point).isEqualTo(500L)
+    }
+
+    @Test
     fun confirmChargeThrowsBadRequestWhenAmountMismatches() {
         val user = createUser()
         val principal = createPrincipal(user)

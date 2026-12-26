@@ -411,6 +411,9 @@ class PointChargeService(
         if (charge.status == PointChargeStatus.PAID) {
             return toConfirmResponse(charge, loadCurrentPoint(charge.user.id))
         }
+        if (charge.status == PointChargeStatus.CANCELLED) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "이미 취소된 충전 요청입니다.")
+        }
 
         val verifiedImpUid = payment.impUid.ifBlank { fallbackImpUid }
         if (verifiedImpUid.isBlank()) {

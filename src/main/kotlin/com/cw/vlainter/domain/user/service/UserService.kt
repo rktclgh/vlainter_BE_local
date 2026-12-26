@@ -69,6 +69,7 @@ class UserService(
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "현재 비밀번호와 새 비밀번호를 모두 입력해 주세요.")
             }
             applyPasswordChange(user, request.currentPassword, request.newPassword)
+            loginSessionStore.deleteAllByUserId(user.id, exceptSessionId = principal.sessionId)
         }
 
         val saved = userRepository.save(user)
@@ -140,6 +141,7 @@ class UserService(
         ensureActiveUser(user.status)
         applyPasswordChange(user, request.currentPassword, request.newPassword)
         userRepository.save(user)
+        loginSessionStore.deleteAllByUserId(user.id)
     }
 
     @Transactional
@@ -266,6 +268,10 @@ class UserService(
         }
 
         if (request.role != null) {
+            if (member.role != request.role) {
+                // 역할은 액세스 토큰에 담기므로 기존 세션을 끊어 이전 권한을 즉시 회수한다.
+                loginSessionStore.deleteAllByUserId(member.id)
+            }
             member.role = request.role
             changed = true
         }

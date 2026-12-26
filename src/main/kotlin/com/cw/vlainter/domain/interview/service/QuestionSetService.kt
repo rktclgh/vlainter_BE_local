@@ -100,7 +100,7 @@ class QuestionSetService(
         setId: Long,
         request: AddQuestionToSetRequest
     ): QuestionSummaryResponse {
-        val set = getAccessibleSet(principal, setId)
+        val set = getWritableSet(principal, setId)
         if (set.status != QuestionSetStatus.ACTIVE) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "ARCHIVED 상태의 세트에는 질문을 추가할 수 없습니다.")
         }
@@ -383,6 +383,15 @@ class QuestionSetService(
         val admin = principal.role == UserRole.ADMIN
         if (!ownSet && !globalSet && !admin) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "이 질문 세트에 접근할 수 없습니다.")
+        }
+        return set
+    }
+
+    /** GLOBAL 공개는 읽기 권한일 뿐이므로 질문 추가는 소유자와 관리자만 허용한다. */
+    private fun getWritableSet(principal: AuthPrincipal, setId: Long): QaQuestionSet {
+        val set = getAccessibleSet(principal, setId)
+        if (set.ownerUser?.id != principal.userId && principal.role != UserRole.ADMIN) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "소유자만 질문 세트에 질문을 추가할 수 있습니다.")
         }
         return set
     }

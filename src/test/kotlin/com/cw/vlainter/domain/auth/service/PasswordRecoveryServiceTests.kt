@@ -5,6 +5,7 @@ import com.cw.vlainter.domain.user.entity.UserRole
 import com.cw.vlainter.domain.user.entity.UserStatus
 import com.cw.vlainter.domain.user.repository.UserRepository
 import com.cw.vlainter.global.mail.EmailTemplateService
+import com.cw.vlainter.global.security.LoginSessionStore
 import jakarta.mail.Session
 import jakarta.mail.internet.MimeMessage
 import org.assertj.core.api.Assertions.assertThat
@@ -53,6 +54,9 @@ class PasswordRecoveryServiceTests {
     @Mock
     private lateinit var emailTemplateService: EmailTemplateService
 
+    @Mock
+    private lateinit var loginSessionStore: LoginSessionStore
+
     @Test
     fun sendTemporaryPasswordUpdatesPasswordAndSendsEmail() {
         val user = createUser()
@@ -75,6 +79,7 @@ class PasswordRecoveryServiceTests {
         assertThat(rawTemporaryPassword.any { it.isLetter() }).isTrue()
         assertThat(user.password).isEqualTo("encoded-temp-password")
 
+        then(loginSessionStore).should().deleteAllByUserId(user.id)
         then(mailSender).should().send(mimeMessage)
         assertThat(mimeMessage.subject).isNotBlank()
         assertThat(mimeMessage.allRecipients.map { it.toString() }).containsExactly("user@vlainter.com")
@@ -136,6 +141,7 @@ class PasswordRecoveryServiceTests {
             mailSender = mailSender,
             redisTemplate = redisTemplate,
             emailTemplateService = emailTemplateService,
+            loginSessionStore = loginSessionStore,
             senderEmail = "mailer@vlainter.com"
         )
     }
