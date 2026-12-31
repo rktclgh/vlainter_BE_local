@@ -23,8 +23,10 @@ repositories {
 // Spring Boot 4.1.3 BOM 기본값이 기존 보안 패치 버전보다 낮은 항목만 유지한다.
 // - jackson-2-bom: Jackson 2는 jjwt-jackson, springdoc(swagger-core), youtube-transcript-api 내부에서만 쓰인다 (Boot 기본값 2.21.8).
 // - log4j2: Boot 기본값 2.25.5.
+// - tomcat: Boot 기본값 11.0.27.
 extra["jackson-2-bom.version"] = "2.21.9"
 extra["log4j2.version"] = "2.25.6"
+extra["tomcat.version"] = "11.0.30"
 
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
